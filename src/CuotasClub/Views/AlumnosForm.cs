@@ -20,6 +20,7 @@ public class AlumnosForm : VentanaBase
     private readonly Button _btnEditar = Tema.BotonSecundario("&Editar");
     private readonly Button _btnBaja = Tema.BotonSecundario("Dar de &baja");
     private readonly Button _btnReactivar = Tema.BotonSecundario("&Reactivar");
+    private readonly Button _btnTorneo = Tema.BotonSecundario("Exportar para &torneo…");
     private readonly DataGridView _grilla = new();
     private readonly Label _lblEstado = new() { AutoSize = true, ForeColor = Tema.TextoSuave, Margin = new Padding(0, 6, 0, 0) };
 
@@ -36,14 +37,14 @@ public class AlumnosForm : VentanaBase
         KeyPreview = true;
 
         var barra = Tema.Barra();
-        barra.Controls.AddRange([_txtBuscar, _chkTodos, _btnNuevo, _btnEditar, _btnBaja, _btnReactivar]);
+        barra.Controls.AddRange([_txtBuscar, _chkTodos, _btnNuevo, _btnEditar, _btnBaja, _btnReactivar, _btnTorneo]);
 
         ConfigurarGrilla();
 
         Controls.Add(Tema.Contenedor(_grilla));
         Controls.Add(Tema.Pie(_lblEstado));
         Controls.Add(barra);
-        Controls.Add(Tema.Encabezado("Alumnos", "Doble clic o Enter para editar · Ctrl+N alumno nuevo · Ctrl+F buscar"));
+        Controls.Add(Tema.Encabezado("Alumnos", "Doble clic o Enter para editar · Ctrl+N alumno nuevo · Ctrl+F buscar · Ctrl o Shift + clic para elegir varios"));
 
         _txtBuscar.TextChanged += (_, _) => Recargar();
         _chkTodos.CheckedChanged += (_, _) => Recargar();
@@ -51,6 +52,7 @@ public class AlumnosForm : VentanaBase
         _btnEditar.Click += (_, _) => EditarSeleccionado();
         _btnBaja.Click += (_, _) => DarDeBajaSeleccionado();
         _btnReactivar.Click += (_, _) => ReactivarSeleccionado();
+        _btnTorneo.Click += (_, _) => ExportarParaTorneo();
         _grilla.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) EditarSeleccionado(); };
         _grilla.SelectionChanged += (_, _) => ActualizarBotones();
         _txtBuscar.KeyDown += TxtBuscar_KeyDown;
@@ -62,7 +64,7 @@ public class AlumnosForm : VentanaBase
     {
         VistasComun.EstilarGrilla(_grilla);
         _grilla.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        _grilla.MultiSelect = false;
+        _grilla.MultiSelect = true; // varios alumnos para exportar a un torneo
         var centro = DataGridViewContentAlignment.MiddleCenter;
         _grilla.Columns.AddRange(
             VistasComun.Columna("Apellido", "Apellido", 140),
@@ -143,9 +145,13 @@ public class AlumnosForm : VentanaBase
 
     private Alumno? Seleccionado() => _grilla.CurrentRow?.Tag as Alumno;
 
+    private List<Alumno> Seleccionados() =>
+        _grilla.SelectedRows.Cast<DataGridViewRow>().Select(f => f.Tag).OfType<Alumno>().ToList();
+
     private void ActualizarBotones()
     {
-        var a = Seleccionado();
+        // Con varios elegidos solo se exporta: editar o dar de baja actuaría sobre uno solo, sin que se note cuál.
+        var a = _grilla.SelectedRows.Count > 1 ? null : Seleccionado();
         _btnEditar.Enabled = a is not null;
         _btnBaja.Enabled = a is not null; // con baja: permite corregir la fecha
         _btnBaja.Text = a?.FechaBaja is null ? "Dar de &baja" : "Cambiar fecha de &baja";
@@ -167,7 +173,7 @@ public class AlumnosForm : VentanaBase
 
     private void EditarSeleccionado()
     {
-        if (Seleccionado() is not { } a) return;
+        if (_grilla.SelectedRows.Count > 1 || Seleccionado() is not { } a) return;
         var actual = _alumnos.ObtenerPorId(a.Id) ?? a;
         using var f = new AlumnoEditarForm(_db, actual);
         if (f.ShowDialog(this) == DialogResult.OK) Recargar(a.Id);
@@ -206,6 +212,42 @@ public class AlumnosForm : VentanaBase
         {
             VistasComun.Error(this, "No se pudo reactivar.\n\n" + ex.Message);
         }
+    }
+
+    /// <summary>CSV con los alumnos elegidos (Apellido, Nombre, DNI, nacimiento, categoría, ID FIDE) para la organización del torneo.</summary>
+    private void ExportarParaTorneo()
+    {
+        var elegidos = Seleccionados();
+        if (elegidos.Count == 0)
+        {
+            VistasComun.Error(this, "Elegí uno o más alumnos de la lista (Ctrl o Shift + clic para elegir varios).");
+            return;
+        }
+
+        var hoy = VistasComun.Hoy;
+        using var dlg = new SaveFileDialog
+        {
+            Title = $"Guardar lista para el torneo ({elegidos.Count} alumnos)",
+            Filter = "Archivo CSV (*.csv)|*.csv",
+            FileName = ExportarTorneo.NombreSugerido(hoy),
+            DefaultExt = "csv",
+            AddExtension = true,
+            OverwritePrompt = true,
+        };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+        try
+        {
+            ExportarTorneo.Guardar(dlg.FileName, elegidos, hoy);
+        }
+        catch (Exception ex)
+        {
+            VistasComun.Error(this, "No se pudo guardar el archivo. Si está abierto en Excel, cerralo y probá de nuevo.\n\n" + ex.Message);
+            return;
+        }
+
+        try { Explorador.MostrarArchivo(dlg.FileName); }
+        catch (Exception ex) { VistasComun.Error(this, "El archivo se guardó, pero no se pudo abrir la carpeta: " + ex.Message); }
     }
 
     private void TxtBuscar_KeyDown(object? sender, KeyEventArgs e)
