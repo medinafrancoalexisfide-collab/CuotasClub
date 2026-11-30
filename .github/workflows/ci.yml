@@ -1,0 +1,27 @@
+name: CI
+
+# Compila la solución y corre las pruebas en cada PR y en cada push a main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-y-pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # El proyecto de WinForms apunta a Windows; esto permite compilarlo en Linux.
+      - name: Compilar
+        run: dotnet build CuotasClub.slnx -c Release -p:EnableWindowsTargeting=true
+
+      - name: Pruebas
+        run: dotnet test CuotasClub.slnx -c Release --no-build -p:EnableWindowsTargeting=true
