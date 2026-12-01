@@ -4,7 +4,7 @@ No hace falta Visual Studio ni nada más. Son 3 pasos.
 
 ## 1. Instalar
 
-1. Descargá `Instalar-CuotasClub-1.0.zip`.
+1. Descargá `Instalar-CuotasClub-1.1.zip`.
 2. Clic derecho sobre el ZIP → **Extraer todo…** → **Extraer**. (No lo abras con doble clic: hay que descomprimirlo.)
 3. En la carpeta que se abre, doble clic en **Instalar CuotasClub**.
    - Si Windows muestra "Windows protegió su PC", tocá **Más información** → **Ejecutar de todas formas**. Pasa porque el programa no está "firmado" por una empresa; es normal.
@@ -26,7 +26,7 @@ Si te salteaste este paso, lo mismo está en **Configuración → Copias de segu
 
 ## 3. Pasárselo a otro profesor
 
-Mandale el mismo `Instalar-CuotasClub-1.0.zip` (por Drive, pendrive, etc.) y estas instrucciones. Cuando lo abra, arranca vacío y le pide los datos de su club. Tus datos no viajan en el ZIP.
+Mandale el mismo `Instalar-CuotasClub-1.1.zip` (por Drive, pendrive, etc.) y estas instrucciones. Cuando lo abra, arranca vacío y le pide los datos de su club. Tus datos no viajan en el ZIP.
 
 ## Dónde quedan las cosas
 
@@ -46,6 +46,10 @@ Configuración de Windows → **Aplicaciones** → buscá **CuotasClub** → **D
 
 ---
 
-### Para quien sepa de programación: armar un instalador .exe
+### Para quien sepa de programación: armar el ZIP o un instalador .exe
 
-En `instalador/` está `CuotasClub.iss` (Inno Setup 6). En una PC con el SDK de .NET 10 e [Inno Setup 6](https://jrsoftware.org/isdl.php), doble clic en `instalador\crear-instalador.bat`: publica el programa y deja `salida\Instalar-CuotasClub-1.0.0.exe`. Instala en el mismo lugar que el ZIP, sin pedir administrador.
+**ZIP (el que va en Releases):** con el SDK de .NET 10, `powershell -NoProfile -ExecutionPolicy Bypass -File instalador\crear-zip.ps1`. Toma la versión de `src\CuotasClub\CuotasClub.csproj` y deja `salida\Instalar-CuotasClub-1.1.zip`, con este LEEME armado desde esta guía.
+
+**Instalador .exe:**
+
+En `instalador/` está `CuotasClub.iss` (Inno Setup 6). En una PC con el SDK de .NET 10 e [Inno Setup 6](https://jrsoftware.org/isdl.php), doble clic en `instalador\crear-instalador.bat`: publica el programa y deja `salida\Instalar-CuotasClub-1.1.0.exe`. Instala en el mismo lugar que el ZIP, sin pedir administrador.

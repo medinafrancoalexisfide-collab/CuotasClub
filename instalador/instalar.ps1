@@ -35,7 +35,7 @@ try {
     New-Item -Path $reg -Force | Out-Null
     $desinstalar = Join-Path $destino 'desinstalar.ps1'
     Set-ItemProperty -Path $reg -Name DisplayName     -Value 'CuotasClub'
-    Set-ItemProperty -Path $reg -Name DisplayVersion  -Value '1.0.0'
+    Set-ItemProperty -Path $reg -Name DisplayVersion  -Value '1.1.0'
     Set-ItemProperty -Path $reg -Name Publisher       -Value 'CuotasClub'
     Set-ItemProperty -Path $reg -Name DisplayIcon     -Value $exe
     Set-ItemProperty -Path $reg -Name InstallLocation -Value $destino

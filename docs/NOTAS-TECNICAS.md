@@ -6,11 +6,11 @@ Programa de escritorio (C# .NET 10, Windows Forms, SQLite) para las cuotas de la
 
 ## Instalar (sin Visual Studio)
 
-Pasos para usarlo como un programa más: [docs/INSTALAR.md](INSTALAR.md). Resumen: descomprimir `Instalar-CuotasClub-1.0.zip` y doble clic en **Instalar CuotasClub**. Se instala en `%LOCALAPPDATA%\Programs\CuotasClub` (sin pedir administrador), con acceso directo en el menú Inicio y el escritorio, y aparece en Configuración de Windows → Aplicaciones para desinstalarlo.
+Pasos para usarlo como un programa más: [docs/INSTALAR.md](INSTALAR.md). Resumen: descomprimir `Instalar-CuotasClub-1.1.zip` y doble clic en **Instalar CuotasClub**. Se instala en `%LOCALAPPDATA%\Programs\CuotasClub` (sin pedir administrador), con acceso directo en el menú Inicio y el escritorio, y aparece en Configuración de Windows → Aplicaciones para desinstalarlo.
 
 - **Datos** (v1.0): `%LOCALAPPDATA%\CuotasClub\cuotasclub.db`, ya no junto al ejecutable. Si al arrancar no hay base ahí y sí hay una `cuotasclub.db` junto al .exe (versiones anteriores), se copia sola. Reinstalar o desinstalar no toca los datos.
 - **Traer mis datos**: en el asistente de primer uso y en Configuración → Copias de seguridad → "Traer datos de otra PC…" se elige una `cuotasclub.db` o una copia y reemplaza la base actual (antes guarda una copia "antes-de-restaurar").
-- **Armar el paquete**: `instalador/` tiene `Instalar CuotasClub.bat` + `instalar.ps1` / `desinstalar.ps1` (van dentro de `programa/` con la publicación self-contained win-x64). También `CuotasClub.iss` + `crear-instalador.bat` para generar un `Instalar-CuotasClub-1.0.0.exe` con Inno Setup 6 en Windows.
+- **Armar el paquete**: `instalador/` tiene `Instalar CuotasClub.bat` + `instalar.ps1` / `desinstalar.ps1` (van dentro de `programa/` con la publicación self-contained win-x64). `instalador/crear-zip.ps1` arma el ZIP de Releases con esa estructura y la versión del `.csproj` (al subir de versión, cambiarla también en `CuotasClub.iss` e `instalar.ps1`). También `CuotasClub.iss` + `crear-instalador.bat` para generar un `Instalar-CuotasClub-1.1.0.exe` con Inno Setup 6 en Windows.
 
 ## Abrir y ejecutar (desarrollo)
 
