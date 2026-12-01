@@ -7,7 +7,7 @@ namespace CuotasClub.Views;
 
 /// <summary>
 /// Registrar el pago de una cuota: fecha y medio de pago. El monto no se edita:
-/// es el precio vigente de ese mes (no hay pagos parciales).
+/// es el precio vigente de ese mes, con el descuento por hermanos si corresponde (no hay pagos parciales).
 /// </summary>
 public class RegistrarPagoForm : DialogoBase
 {
@@ -23,7 +23,7 @@ public class RegistrarPagoForm : DialogoBase
     public MedioPago MedioPago => Medios[Math.Max(0, _medio.SelectedIndex)];
     public bool GenerarRecibo => _recibo.Checked;
 
-    public RegistrarPagoForm(Alumno alumno, int anio, int mes, decimal monto)
+    public RegistrarPagoForm(Alumno alumno, int anio, int mes, CuotaCalculada cuota)
     {
         Text = "Registrar pago";
 
@@ -37,8 +37,11 @@ public class RegistrarPagoForm : DialogoBase
 
         // Resumen arriba: alumno, cuota y monto grande
         var resumen = new Panel { Dock = DockStyle.Top, Height = 92, BackColor = Tema.PrimarioSuave, Padding = new Padding(16, 10, 16, 10) };
-        var lblMonto = new Label { Text = Formato.Moneda(monto), Dock = DockStyle.Right, AutoSize = true, Font = new Font("Segoe UI Semibold", 20f), ForeColor = Tema.Primario, Padding = new Padding(16, 18, 0, 0) };
-        var lblCuota = new Label { Text = $"Cuota de {VistasComun.Meses[mes - 1].ToLowerInvariant()} {anio}", Dock = DockStyle.Top, Height = 24, ForeColor = Tema.TextoSuave };
+        var lblMonto = new Label { Text = Formato.Moneda(cuota.Monto), Dock = DockStyle.Right, AutoSize = true, Font = new Font("Segoe UI Semibold", 20f), ForeColor = Tema.Primario, Padding = new Padding(16, 18, 0, 0) };
+        var textoCuota = $"Cuota de {VistasComun.Meses[mes - 1].ToLowerInvariant()} {anio}";
+        if (cuota.TieneDescuento)
+            textoCuota += $" · {Formato.Moneda(cuota.PrecioLista)} − {Formato.Decimal1(cuota.PorcentajeDescuento)}% por hermanos";
+        var lblCuota = new Label { Text = textoCuota, Dock = DockStyle.Top, Height = 24, ForeColor = Tema.TextoSuave, AutoEllipsis = true };
         var lblAlumno = new Label { Text = alumno.NombreCompleto, Dock = DockStyle.Top, Height = 34, Font = Tema.FuenteSeccion, ForeColor = Tema.Texto, AutoEllipsis = true };
         resumen.Controls.Add(lblCuota);
         resumen.Controls.Add(lblAlumno);

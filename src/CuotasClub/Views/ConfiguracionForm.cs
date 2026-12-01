@@ -39,6 +39,11 @@ public class ConfiguracionForm : VentanaBase
     private readonly ComboBox _pctMes = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
     private readonly NumericUpDown _pctAnio = new() { Minimum = 2020, Maximum = 2100, Width = 76 };
 
+    private readonly Label _historialDescuento = new() { AutoSize = true, MaximumSize = new Size(AnchoTexto, 0), Margin = new Padding(0, 0, 0, 10) };
+    private readonly NumericUpDown _nuevoDescuento = new() { Minimum = 0, Maximum = 99, DecimalPlaces = 1, Width = 76 };
+    private readonly ComboBox _descMes = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
+    private readonly NumericUpDown _descAnio = new() { Minimum = 2020, Maximum = 2100, Width = 76 };
+
     private readonly TextBox _carpetaCopias = new() { Width = 440, ReadOnly = true };
     private readonly Label _estadoCopias = new() { AutoSize = true, MaximumSize = new Size(AnchoTexto, 0), Margin = new Padding(0, 8, 0, 0) };
 
@@ -89,6 +94,14 @@ public class ConfiguracionForm : VentanaBase
             null,
             _historialPorcentaje,
             Fila(Tema.Etiqueta("Nuevo %"), _nuevoPorcentaje, Tema.Etiqueta("desde"), _pctMes, _pctAnio, guardarPct)));
+
+        // --- Descuento por hermanos
+        var guardarDescuento = Tema.BotonPrimario("Guardar desc&uento");
+        panel.Controls.Add(Tarjeta("Descuento por hermanos",
+            "Los hermanos se agrupan en la ficha de cada alumno (campo \"Hermanos\"). Si dos o más están activos en un mes, " +
+            "el más antiguo paga completo y los demás con este descuento, redondeado a pesos. Para dejar de aplicarlo, guardá 0%.",
+            _historialDescuento,
+            Fila(Tema.Etiqueta("Nuevo %"), _nuevoDescuento, Tema.Etiqueta("desde"), _descMes, _descAnio, guardarDescuento)));
 
         // --- Inicio de cobros
         var guardarInicio = Tema.BotonPrimario("Guardar &inicio");
@@ -148,12 +161,12 @@ public class ConfiguracionForm : VentanaBase
 
         Controls.Add(panel);
         Controls.Add(Tema.Pie(new Label { AutoSize = true }, cerrar));
-        Controls.Add(Tema.Encabezado("Configuración", "Datos del club, precio de la cuota, porcentaje para el club, copias de seguridad y planilla del tesorero"));
+        Controls.Add(Tema.Encabezado("Configuración", "Datos del club, precio de la cuota, porcentaje para el club, descuento por hermanos, copias de seguridad y planilla del tesorero"));
 
-        foreach (var c in new[] { _precioMes, _pctMes, _inicioMes }) c.Items.AddRange(Formato.NombresMeses);
+        foreach (var c in new[] { _precioMes, _pctMes, _descMes, _inicioMes }) c.Items.AddRange(Formato.NombresMeses);
         var hoy = DateTime.Today;
-        _precioMes.SelectedIndex = _pctMes.SelectedIndex = hoy.Month - 1;
-        _precioAnio.Value = _pctAnio.Value = hoy.Year;
+        _precioMes.SelectedIndex = _pctMes.SelectedIndex = _descMes.SelectedIndex = hoy.Month - 1;
+        _precioAnio.Value = _pctAnio.Value = _descAnio.Value = hoy.Year;
 
         examinar.Click += (_, _) => ElegirCredenciales();
         abrir.Click += (_, _) => AbrirPlanilla();
@@ -170,6 +183,7 @@ public class ConfiguracionForm : VentanaBase
         guardarDatos.Click += (_, _) => GuardarDatosClub();
         guardarPrecio.Click += (_, _) => GuardarPrecio();
         guardarPct.Click += (_, _) => GuardarPorcentaje();
+        guardarDescuento.Click += (_, _) => GuardarDescuentoHermanos();
         guardarInicio.Click += (_, _) => GuardarInicio();
 
         Sincronizador.EstadoCambio += AlCambiarEstado;
@@ -324,6 +338,13 @@ public class ConfiguracionForm : VentanaBase
         _inicioAnio.Value = Math.Clamp(inicio.Year, (int)_inicioAnio.Minimum, (int)_inicioAnio.Maximum);
         _historialPorcentaje.Text = $"Vigente este mes: {Formato.Decimal1(_config.PorcentajeClubVigente(hoy.Year, hoy.Month))}% para el club. " +
                                     "Cada pago guarda el % de su mes, así que un cambio no altera lo ya cobrado.";
+
+        var descuentos = _config.ListarDescuentosHermanos();
+        _historialDescuento.Text = descuentos.Count == 0
+            ? "Sin descuento por hermanos: todos pagan la cuota completa."
+            : string.Join(Environment.NewLine, descuentos.Select(d => $"Desde {Formato.MesAnio(d.VigenteDesdeAnio, d.VigenteDesdeMes)}: " +
+                (d.Porcentaje == 0 ? "sin descuento" : $"{Formato.Decimal1(d.Porcentaje)}% desde el segundo hermano")));
+        _nuevoDescuento.Value = Math.Clamp(_config.DescuentoHermanosVigente(hoy.Year, hoy.Month), _nuevoDescuento.Minimum, _nuevoDescuento.Maximum);
     }
 
     private void ElegirCredenciales()
@@ -459,6 +480,26 @@ public class ConfiguracionForm : VentanaBase
         _config.SincronizacionPendiente = true; // el encabezado de la planilla muestra el %
         CargarHistoriales();
         Sincronizador.SiHayPendientes();
+    }
+
+    private void GuardarDescuentoHermanos()
+    {
+        int anio = (int)_descAnio.Value, mes = _descMes.SelectedIndex + 1;
+        var pct = _nuevoDescuento.Value;
+        var texto = pct == 0 ? "¿Sin descuento por hermanos" : $"¿{Formato.Decimal1(pct)}% de descuento desde el segundo hermano";
+        if (!VistasComun.Confirmar(this, $"{texto} desde {Formato.MesAnio(anio, mes)}?{Environment.NewLine}{Environment.NewLine}" +
+                                         "Los pagos ya registrados conservan el monto con el que se cobraron."))
+            return;
+        try
+        {
+            _config.GuardarDescuentoHermanos(anio, mes, pct);
+        }
+        catch (ReglaNegocioException ex)
+        {
+            VistasComun.Error(this, ex.Message);
+            return;
+        }
+        CargarHistoriales();
     }
 
     private void GuardarInicio()
