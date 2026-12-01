@@ -7,7 +7,7 @@ namespace CuotasClub.Repositories;
 
 public class PagoRepository(Database db)
 {
-    private const string Columnas = "Id, AlumnoId, Anio, Mes, Monto, FechaPago, MedioPago, Anulado, PorcentajeClub";
+    private const string Columnas = "Id, AlumnoId, Anio, Mes, Monto, FechaPago, MedioPago, Anulado, PorcentajeClub, PrecioLista, DescuentoHermanos";
 
     public Pago? ObtenerPorId(int id)
     {
@@ -74,8 +74,8 @@ public class PagoRepository(Database db)
         using var cn = db.AbrirConexion();
         using var cmd = cn.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO Pagos (AlumnoId, Anio, Mes, Monto, PorcentajeClub, FechaPago, MedioPago, Anulado)
-            VALUES ($AlumnoId, $Anio, $Mes, $Monto, $Porcentaje, $FechaPago, $MedioPago, 0);
+            INSERT INTO Pagos (AlumnoId, Anio, Mes, Monto, PorcentajeClub, FechaPago, MedioPago, Anulado, PrecioLista, DescuentoHermanos)
+            VALUES ($AlumnoId, $Anio, $Mes, $Monto, $Porcentaje, $FechaPago, $MedioPago, 0, $PrecioLista, $Descuento);
             SELECT last_insert_rowid();
             """;
         cmd.Parameters.AddWithValue("$AlumnoId", p.AlumnoId);
@@ -85,6 +85,8 @@ public class PagoRepository(Database db)
         cmd.Parameters.AddWithValue("$Porcentaje", (double)p.PorcentajeClub);
         cmd.Parameters.AddWithValue("$FechaPago", FechaATexto(p.FechaPago));
         cmd.Parameters.AddWithValue("$MedioPago", p.MedioPago.ATexto());
+        cmd.Parameters.AddWithValue("$PrecioLista", PesosACentavos(p.PrecioLista));
+        cmd.Parameters.AddWithValue("$Descuento", (double)p.DescuentoHermanos);
         try
         {
             p.Id = (int)(long)cmd.ExecuteScalar()!;
@@ -124,7 +126,9 @@ public class PagoRepository(Database db)
                 MedioPago = EnumTextos.ParseMedioPago(r.GetString(6)),
                 Anulado = r.GetInt64(7) == 1,
                 PorcentajeClub = (decimal)r.GetDouble(8),
+                DescuentoHermanos = (decimal)r.GetDouble(10),
             });
+            if (!r.IsDBNull(9)) lista[^1].PrecioLista = CentavosAPesos(r.GetInt64(9));
         }
         return lista;
     }

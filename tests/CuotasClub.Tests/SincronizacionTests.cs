@@ -80,13 +80,13 @@ public class SincronizacionTests : BaseTemporal
         Assert.Equal("ABC123_x-9", destino.Id);
         var p = Assert.Single(destino.Pestanas!);
         Assert.Equal("2027", p.Nombre);
-        Assert.Equal(["Mes", "Alumnos que pagaron", "Total ingresado", "Corresponde al club (30%)"], p.Filas[0]);
-        Assert.Equal(["Enero", 2, 40000m, 12000m], p.Filas[1]);
-        Assert.Equal(["Febrero", 1, 20000m, 6000m], p.Filas[2]);
-        Assert.Equal(["Marzo", 0, 0m, 0m], p.Filas[3]);   // mes en curso
-        Assert.Equal(["Abril", "", "", ""], p.Filas[4]);  // futuro: vacío
+        Assert.Equal(["Mes", "Alumnos que pagaron", "Total ingresado", "Corresponde al club (30%)", "Descuento por hermanos"], p.Filas[0]);
+        Assert.Equal(["Enero", 2, 40000m, 12000m, 0m], p.Filas[1]);
+        Assert.Equal(["Febrero", 1, 20000m, 6000m, 0m], p.Filas[2]);
+        Assert.Equal(["Marzo", 0, 0m, 0m, 0m], p.Filas[3]);   // mes en curso
+        Assert.Equal(["Abril", "", "", "", ""], p.Filas[4]);  // futuro: vacío
         Assert.Equal(13, p.FilaTotal);
-        Assert.Equal(["Total", "", 60000m, 18000m], p.Filas[13]);
+        Assert.Equal(["Total", "", 60000m, 18000m, 0m], p.Filas[13]);
         Assert.Equal("Última actualización: 10/03/2027 18:30", p.Filas[^1][0]);
 
         // Nada de gastos, ni la parte del profesor (70%), ni ganancia.
@@ -141,7 +141,7 @@ public class SincronizacionTests : BaseTemporal
         ConfigurarGoogle();
         var p = Assert.Single(new SincronizacionService(Db, _ => new DestinoFalso()).ArmarPestanas(new DateTime(2026, 11, 25)));
         Assert.Equal("2027", p.Nombre);
-        Assert.Equal(["Enero", "", "", ""], p.Filas[1]);
+        Assert.Equal(["Enero", "", "", "", ""], p.Filas[1]);
     }
 
     [Fact]
@@ -151,8 +151,8 @@ public class SincronizacionTests : BaseTemporal
         c.InicioCobros = new DateOnly(2026, 11, 1);
         var p = Assert.Single(new SincronizacionService(Db, _ => new DestinoFalso()).ArmarPestanas(new DateTime(2026, 11, 25)));
         Assert.Equal("2026", p.Nombre);
-        Assert.Equal(["Octubre", "", "", ""], p.Filas[10]);
-        Assert.Equal(["Noviembre", 0, 0m, 0m], p.Filas[11]);
+        Assert.Equal(["Octubre", "", "", "", ""], p.Filas[10]);
+        Assert.Equal(["Noviembre", 0, 0m, 0m, 0m], p.Filas[11]);
     }
 
     [Fact]

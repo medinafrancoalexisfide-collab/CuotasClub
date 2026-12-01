@@ -10,7 +10,7 @@ public class AlumnoRepository(Database db)
 {
     private const string Columnas = """
         Id, Nombre, Apellido, Dni, FechaNacimiento, IdFide, Celular, TipoSocio,
-        ResponsableNombre, ResponsableCelular, FechaAlta, FechaBaja, Observaciones
+        ResponsableNombre, ResponsableCelular, FechaAlta, FechaBaja, Observaciones, GrupoFamiliarId
         """;
 
     private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-AR");
@@ -81,9 +81,9 @@ public class AlumnoRepository(Database db)
         using var cmd = cn.CreateCommand();
         cmd.CommandText = """
             INSERT INTO Alumnos (Nombre, Apellido, Dni, FechaNacimiento, IdFide, Celular, TipoSocio,
-                                 ResponsableNombre, ResponsableCelular, FechaAlta, FechaBaja, Observaciones)
+                                 ResponsableNombre, ResponsableCelular, FechaAlta, FechaBaja, Observaciones, GrupoFamiliarId)
             VALUES ($Nombre, $Apellido, $Dni, $FechaNacimiento, $IdFide, $Celular, $TipoSocio,
-                    $ResponsableNombre, $ResponsableCelular, $FechaAlta, $FechaBaja, $Observaciones);
+                    $ResponsableNombre, $ResponsableCelular, $FechaAlta, $FechaBaja, $Observaciones, $GrupoFamiliarId);
             SELECT last_insert_rowid();
             """;
         CargarParametros(cmd, a);
@@ -99,7 +99,7 @@ public class AlumnoRepository(Database db)
             UPDATE Alumnos SET Nombre = $Nombre, Apellido = $Apellido, Dni = $Dni, FechaNacimiento = $FechaNacimiento,
                 IdFide = $IdFide, Celular = $Celular, TipoSocio = $TipoSocio, ResponsableNombre = $ResponsableNombre,
                 ResponsableCelular = $ResponsableCelular, FechaAlta = $FechaAlta, FechaBaja = $FechaBaja,
-                Observaciones = $Observaciones
+                Observaciones = $Observaciones, GrupoFamiliarId = $GrupoFamiliarId
             WHERE Id = $Id
             """;
         CargarParametros(cmd, a);
@@ -195,6 +195,7 @@ public class AlumnoRepository(Database db)
         cmd.Parameters.AddWithValue("$FechaAlta", FechaATexto(a.FechaAlta));
         cmd.Parameters.AddWithValue("$FechaBaja", ANull(a.FechaBaja));
         cmd.Parameters.AddWithValue("$Observaciones", ANull(a.Observaciones));
+        cmd.Parameters.AddWithValue("$GrupoFamiliarId", a.GrupoFamiliarId is { } g ? g : DBNull.Value);
     }
 
     private static List<Alumno> Leer(SqliteCommand cmd)
@@ -218,6 +219,7 @@ public class AlumnoRepository(Database db)
                 FechaAlta = r.Fecha("FechaAlta"),
                 FechaBaja = r.FechaONull("FechaBaja"),
                 Observaciones = r.TextoONull("Observaciones"),
+                GrupoFamiliarId = r.IsDBNull(r.GetOrdinal("GrupoFamiliarId")) ? null : r.GetInt32(r.GetOrdinal("GrupoFamiliarId")),
             });
         }
         r.Close();
