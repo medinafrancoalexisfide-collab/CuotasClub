@@ -10,9 +10,29 @@ namespace CuotasClub.Data;
 /// </summary>
 internal static class Esquema
 {
-    public const int VersionActual = 3;
+    /// <summary>4: descuento por hermanos (grupos familiares, % con vigencia, precio de lista y % en cada pago).</summary>
+    public const int VersionActual = 4;
 
+    /// <summary>
+    /// Tablas en su forma original. Las columnas que se fueron sumando después están en <see cref="ColumnasAgregadas"/>
+    /// y se agregan con ALTER TABLE, igual en una base nueva que en una vieja: así hay una sola definición.
+    /// </summary>
     public const string Sql = """
+        -- Hermanos para el descuento por hermanos (versión 4).
+        CREATE TABLE IF NOT EXISTS GruposFamiliares (
+            Id     INTEGER PRIMARY KEY AUTOINCREMENT,
+            Nombre TEXT    NOT NULL
+        );
+
+        -- Historial del % de descuento por hermano, igual que los precios: rige desde un mes hasta que aparece otro.
+        CREATE TABLE IF NOT EXISTS DescuentosHermanos (
+            Id                INTEGER PRIMARY KEY AUTOINCREMENT,
+            VigenteDesdeAnio  INTEGER NOT NULL,
+            VigenteDesdeMes   INTEGER NOT NULL CHECK (VigenteDesdeMes BETWEEN 1 AND 12),
+            Porcentaje        REAL    NOT NULL CHECK (Porcentaje >= 0 AND Porcentaje < 100),
+            UNIQUE (VigenteDesdeAnio, VigenteDesdeMes)
+        );
+
         CREATE TABLE IF NOT EXISTS Alumnos (
             Id                 INTEGER PRIMARY KEY AUTOINCREMENT,
             Nombre             TEXT    NOT NULL,
@@ -89,6 +109,33 @@ internal static class Esquema
             Valor TEXT NULL
         );
         """;
+
+    /// <summary>Columnas que no estaban en la primera versión de cada tabla: (tabla, columna, definición).</summary>
+    private static readonly (string Tabla, string Columna, string Definicion)[] ColumnasAgregadas =
+    [
+        // v4 – descuento por hermanos
+        ("Alumnos", "GrupoFamiliarId", "INTEGER NULL REFERENCES GruposFamiliares (Id)"),
+        // Precio antes del descuento, en centavos. En los pagos anteriores a la v4 se completa con el monto.
+        ("Pagos", "PrecioLista", "INTEGER NULL"),
+        ("Pagos", "DescuentoHermanos", "REAL NOT NULL DEFAULT 0 CHECK (DescuentoHermanos >= 0 AND DescuentoHermanos < 100)"),
+    ];
+
+    /// <summary>
+    /// Lleva una base de cualquier versión anterior a la actual sin perder datos: agrega las columnas que falten
+    /// y completa sus valores. Se puede correr las veces que sea (si ya está al día, no cambia nada).
+    /// </summary>
+    public static void Actualizar(SqliteConnection cn, SqliteTransaction tx)
+    {
+        foreach (var (tabla, columna, definicion) in ColumnasAgregadas)
+            if (!TieneColumna(cn, tx, tabla, columna))
+                Ejecutar(cn, tx, $"ALTER TABLE {tabla} ADD COLUMN {columna} {definicion}");
+
+        Ejecutar(cn, tx, "UPDATE Pagos SET PrecioLista = Monto WHERE PrecioLista IS NULL");
+        Ejecutar(cn, tx, "CREATE INDEX IF NOT EXISTS IX_Alumnos_Grupo ON Alumnos (GrupoFamiliarId)");
+    }
+
+    private static bool TieneColumna(SqliteConnection cn, SqliteTransaction tx, string tabla, string columna) =>
+        Escalar(cn, tx, "SELECT COUNT(*) FROM pragma_table_info($t) WHERE name = $c", ("$t", tabla), ("$c", columna)) > 0;
 
     /// <summary>
     /// Valores iniciales. Una base nueva arranca vacía: sin precio, sin % del club y sin nombres, para que

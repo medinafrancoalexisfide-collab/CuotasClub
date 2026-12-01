@@ -82,6 +82,7 @@ public class Database
             cmd.CommandText = Esquema.Sql;
             cmd.ExecuteNonQuery();
         }
+        Esquema.Actualizar(cn, tx); // columnas nuevas en bases de versiones anteriores
         Esquema.CargarValoresIniciales(cn, tx, hoy ?? DateOnly.FromDateTime(DateTime.Today));
         tx.Commit();
     }

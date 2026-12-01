@@ -116,6 +116,6 @@ public class AusenciaTests : BaseTemporal
         using var cn2 = Db.AbrirConexion();
         using var cmd2 = cn2.CreateCommand();
         cmd2.CommandText = "SELECT Valor FROM Configuracion WHERE Clave = 'VersionEsquema'";
-        Assert.Equal("3", cmd2.ExecuteScalar());
+        Assert.Equal("4", cmd2.ExecuteScalar()); // v4: descuento por hermanos
     }
 }

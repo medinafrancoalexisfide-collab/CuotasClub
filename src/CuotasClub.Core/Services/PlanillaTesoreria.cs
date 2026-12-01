@@ -18,9 +18,9 @@ public sealed class PestanaPlanilla
     public int FilaEncabezado { get; init; }
     /// <summary>Índice (desde 0) de la fila "Total".</summary>
     public int FilaTotal { get; init; }
-    /// <summary>Columnas con montos (desde 0): Total ingresado y Corresponde al club.</summary>
-    public IReadOnlyList<int> ColumnasMoneda { get; init; } = [2, 3];
-    public int CantidadColumnas => 4;
+    /// <summary>Columnas con montos (desde 0): Total ingresado, Corresponde al club y Descuento por hermanos.</summary>
+    public IReadOnlyList<int> ColumnasMoneda { get; init; } = [2, 3, 4];
+    public int CantidadColumnas => 5;
 }
 
 /// <summary>Arma el contenido de la planilla del tesorero (cálculo puro, sin Google).</summary>
@@ -29,9 +29,10 @@ public static class PlanillaTesoreria
     public const string NombreSugerido = "Cuotas Taller de Ajedrez – Tesorería";
 
     /// <summary>
-    /// Pestaña de un año: Mes | Alumnos que pagaron | Total ingresado | Corresponde al club (30%),
+    /// Pestaña de un año: Mes | Alumnos que pagaron | Total ingresado | Corresponde al club (30%) | Descuento por hermanos,
     /// fila Total y debajo "Última actualización". Los meses que todavía no empezaron y los anteriores
-    /// al inicio de cobros quedan vacíos.
+    /// al inicio de cobros quedan vacíos. El total ingresado es lo cobrado (ya con el descuento por hermanos);
+    /// el descuento va al final para no mover las columnas que ya usaba el tesorero.
     /// </summary>
     public static PestanaPlanilla ArmarPestana(ResumenAnual resumen, DateTime ahora, DateOnly? inicioCobros = null)
     {
@@ -40,7 +41,7 @@ public static class PlanillaTesoreria
         var hoy = DateOnly.FromDateTime(ahora);
         var filas = new List<IList<object>>
         {
-            new List<object> { "Mes", "Alumnos que pagaron", "Total ingresado", TituloClub(resumen, hoy) }
+            new List<object> { "Mes", "Alumnos que pagaron", "Total ingresado", TituloClub(resumen, hoy), "Descuento por hermanos" }
         };
 
         foreach (var m in resumen.Meses)
@@ -48,12 +49,12 @@ public static class PlanillaTesoreria
             var primeroDelMes = new DateOnly(m.Anio, m.Mes, 1);
             bool sinDatos = primeroDelMes > hoy || (primeroDelMes < inicio && m.TotalIngresado == 0);
             filas.Add(sinDatos
-                ? new List<object> { Formato.NombreMes(m.Mes), "", "", "" }
-                : new List<object> { Formato.NombreMes(m.Mes), m.AlumnosQuePagaron, m.TotalIngresado, m.ParaElClub });
+                ? new List<object> { Formato.NombreMes(m.Mes), "", "", "", "" }
+                : new List<object> { Formato.NombreMes(m.Mes), m.AlumnosQuePagaron, m.TotalIngresado, m.ParaElClub, m.DescuentoHermanos });
         }
 
         int filaTotal = filas.Count;
-        filas.Add(new List<object> { "Total", "", resumen.Total.TotalIngresado, resumen.Total.ParaElClub });
+        filas.Add(new List<object> { "Total", "", resumen.Total.TotalIngresado, resumen.Total.ParaElClub, resumen.Total.DescuentoHermanos });
         filas.Add(new List<object>());
         filas.Add(new List<object> { "Última actualización: " + ahora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) });
 

@@ -25,12 +25,19 @@ public class AlumnoEditarForm : DialogoBase
     private readonly TextBox _respCelular = new();
     private readonly MaskedTextBox _alta = new() { Mask = "00/00/0000" };
     private readonly TextBox _observaciones = new() { Multiline = true, Height = 64, ScrollBars = ScrollBars.Vertical };
+    private readonly ComboBox _grupo = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly Button _btnGuardar = Tema.BotonPrimario("&Guardar");
     private readonly Button _btnGuardarOtro = Tema.BotonSecundario("Guardar y cargar &otro");
     private readonly Button _btnCancelar = Tema.BotonSecundario("Cancelar");
     private readonly ErrorProvider _errores = new() { BlinkStyle = ErrorBlinkStyle.NeverBlink };
 
     private bool _tipoElegidoAMano;
+
+    /// <summary>Opción del combo de hermanos: sin grupo, un grupo nuevo o uno existente.</summary>
+    private sealed record OpcionGrupo(int? Id, bool Nuevo, string Texto)
+    {
+        public override string ToString() => Texto;
+    }
 
     // Filas que cambian según el tipo de socio: Cadete → tutor y teléfono del tutor; Activo → teléfono del alumno.
     private Label _lblCelular = null!, _lblRespNombre = null!, _lblRespCelular = null!;
@@ -68,6 +75,7 @@ public class AlumnoEditarForm : DialogoBase
         _lblCelular = Fila(tabla, "Teléfono", _celular, ancho: 160);
         Fila(tabla, "ID FIDE", _fide, ancho: 120);
         Fila(tabla, "Fecha de alta *", _alta, ancho: 100);
+        Fila(tabla, "Hermanos", _grupo, ancho: 340);
         Fila(tabla, "Observaciones", _observaciones);
 
         var nota = new Label
@@ -98,7 +106,7 @@ public class AlumnoEditarForm : DialogoBase
 
         // Orden de tabulación explícito.
         Control[] orden = [_apellido, _nombre, _dni, _nacimiento, _tipo, _respNombre, _respCelular, _celular, _fide,
-                           _alta, _observaciones, _btnGuardarOtro, _btnGuardar, _btnCancelar];
+                           _alta, _grupo, _observaciones, _btnGuardarOtro, _btnGuardar, _btnCancelar];
         for (int i = 0; i < orden.Length; i++) orden[i].TabIndex = i;
         tabla.TabIndex = 0; nac.TabIndex = 3; botones.TabIndex = 20;
 
@@ -123,7 +131,30 @@ public class AlumnoEditarForm : DialogoBase
             };
         _fide.KeyPress += (_, e) => { if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar)) e.Handled = true; };
 
+        CargarGrupos(alumno?.GrupoFamiliarId);
         Cargar();
+    }
+
+    /// <summary>
+    /// Combo "Hermanos": sin grupo, nuevo grupo o un grupo existente. Desde el segundo hermano activo en un mes,
+    /// la cuota tiene el descuento por hermanos que se configura en Configuración.
+    /// </summary>
+    private void CargarGrupos(int? grupoActual)
+    {
+        _grupo.Items.Add(new OpcionGrupo(null, false, "No tiene hermanos en el taller"));
+        _grupo.Items.Add(new OpcionGrupo(null, true, "Nuevo grupo familiar (para cargar a sus hermanos)"));
+        try
+        {
+            foreach (var g in _servicio.ListarGruposFamiliares())
+                _grupo.Items.Add(new OpcionGrupo(g.Id, false, "Hermano de: " + g.Descripcion));
+        }
+        catch (Exception ex)
+        {
+            VistasComun.Error(this, "No se pudieron leer los grupos familiares.\n\n" + ex.Message);
+        }
+        _grupo.SelectedIndex = 0;
+        if (grupoActual is { } id)
+            _grupo.SelectedItem = _grupo.Items.OfType<OpcionGrupo>().FirstOrDefault(o => o.Id == id) ?? _grupo.Items[0];
     }
 
     private static Label Fila(TableLayoutPanel t, string etiqueta, Control control, int? ancho = null)
@@ -259,7 +290,9 @@ public class AlumnoEditarForm : DialogoBase
             FechaAlta = alta,
             FechaBaja = _original?.FechaBaja,
             Observaciones = Vacio(_observaciones.Text),
+            GrupoFamiliarId = (_grupo.SelectedItem as OpcionGrupo)?.Id,
         };
+        string? nuevoGrupo = _grupo.SelectedItem is OpcionGrupo { Nuevo: true } ? AlumnoService.NombreGrupoSugerido(alumno.Apellido) : null;
 
         if (errores.Count > 0)
         {
@@ -273,7 +306,7 @@ public class AlumnoEditarForm : DialogoBase
         try
         {
             // El servicio vuelve a validar todo, incluido que el DNI no esté repetido.
-            _servicio.Guardar(alumno);
+            _servicio.Guardar(alumno, nuevoGrupoFamiliar: nuevoGrupo);
             AlumnoId = alumno.Id;
         }
         catch (ReglaNegocioException ex)

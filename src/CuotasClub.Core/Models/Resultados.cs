@@ -24,6 +24,8 @@ public class ResumenMensual
     /// <summary>Activos que no pagaron un mes ya terminado (estado Debe). En el mes en curso es 0.</summary>
     public int AlumnosQueDeben { get; init; }
     public decimal TotalIngresado { get; init; }
+    /// <summary>Pesos descontados por hermanos en los pagos del mes (ya restados de <see cref="TotalIngresado"/>).</summary>
+    public decimal DescuentoHermanos { get; init; }
     public decimal ParaElClub { get; init; }
     public decimal ParaMi { get; init; }
     public decimal Gastos { get; init; }

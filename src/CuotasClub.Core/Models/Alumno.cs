@@ -16,6 +16,8 @@ public class Alumno
     public DateOnly FechaAlta { get; set; }
     public DateOnly? FechaBaja { get; set; }
     public string? Observaciones { get; set; }
+    /// <summary>Grupo de hermanos (para el descuento por hermanos), o null si no tiene.</summary>
+    public int? GrupoFamiliarId { get; set; }
 
     /// <summary>
     /// Ausencias anteriores: el alumno se fue y después volvió. Se crean al reactivar con fecha de regreso.

@@ -30,6 +30,17 @@ public class ConfiguracionService(Database db)
 
     public void GuardarPorcentajeClub(int desdeAnio, int desdeMes, decimal porcentaje) => _porcentajes.Guardar(desdeAnio, desdeMes, porcentaje);
 
+    private readonly DescuentoHermanosRepository _descuentos = new(db);
+
+    /// <summary>Historial del % de descuento por hermano. Vacío = sin descuento.</summary>
+    public List<Models.DescuentoHermanos> ListarDescuentosHermanos() => _descuentos.Listar();
+
+    /// <summary>% de descuento por hermano que rige ese mes (0 = sin descuento).</summary>
+    public decimal DescuentoHermanosVigente(int anio, int mes) => _descuentos.ObtenerVigente(anio, mes);
+
+    /// <summary>Guarda el % de descuento por hermano desde un mes. Los pagos ya registrados no cambian.</summary>
+    public void GuardarDescuentoHermanos(int desdeAnio, int desdeMes, decimal porcentaje) => _descuentos.Guardar(desdeAnio, desdeMes, porcentaje);
+
     /// <summary>
     /// Primer mes que se cobra con el programa (día 1). Los meses anteriores son "—" aunque el alumno
     /// tenga una fecha de alta más vieja, así se puede cargar la fecha real de ingreso al taller.

@@ -85,6 +85,13 @@ public class ReciboPdfService(string nombreClub, string nombreTaller, string nom
                     col.Item().Element(e => Dato(e, "DNI", alumno.Dni));
                     col.Item().Element(e => Dato(e, "Concepto", $"Cuota {mes}"));
                     col.Item().Element(e => Dato(e, "Medio de pago", pago.MedioPago.ATexto()));
+                    if (pago.MontoDescuento > 0)
+                    {
+                        // Descuento por hermanos: precio de lista y descuento; abajo, el total cobrado.
+                        col.Item().PaddingTop(4).Element(e => Importe(e, "Precio de la cuota", Formato.Moneda(pago.PrecioLista)));
+                        col.Item().Element(e => Importe(e, $"Descuento por hermano ({Formato.Decimal1(pago.DescuentoHermanos)}%)",
+                            "-" + Formato.Moneda(pago.MontoDescuento)));
+                    }
                     col.Item().PaddingTop(6).Background(Colors.Green.Lighten5).Padding(6).Row(r =>
                     {
                         r.RelativeItem().Text("Total").FontSize(12).Bold();
@@ -100,6 +107,13 @@ public class ReciboPdfService(string nombreClub, string nombreTaller, string nom
             });
         });
     }
+
+    private static void Importe(IContainer c, string etiqueta, string valor) =>
+        c.Row(r =>
+        {
+            r.RelativeItem().Text(etiqueta).FontColor(Colors.Grey.Darken1);
+            r.RelativeItem().AlignRight().Text(valor).SemiBold();
+        });
 
     private static void Dato(IContainer c, string etiqueta, string valor) =>
         c.Row(r =>

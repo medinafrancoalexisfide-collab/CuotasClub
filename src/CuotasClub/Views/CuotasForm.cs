@@ -198,7 +198,8 @@ public class CuotasForm : VentanaBase
     {
         string mes = $"{VistasComun.Meses[m]} {Anio}";
         if (f.Pagos[m] is { } p)
-            return $"{mes}: pagó {Formato.Moneda(p.Monto)} el {VistasComun.Fecha(p.FechaPago)} ({p.MedioPago.ATexto()}).\nDoble clic: recibo o anular.";
+            return $"{mes}: pagó {Formato.Moneda(p.Monto)}" +
+                   (p.MontoDescuento > 0 ? $" (con {Formato.Decimal1(p.DescuentoHermanos)}% por hermanos)" : "") + " el {VistasComun.Fecha(p.FechaPago)} ({p.MedioPago.ATexto()}).\nDoble clic: recibo o anular.";
         return f.Estados[m] switch
         {
             EstadoCuota.Debe => $"{mes}: debe. Doble clic para registrar el pago.",
@@ -293,13 +294,13 @@ public class CuotasForm : VentanaBase
             return;
         }
 
-        if (_cuotas.ObtenerPrecioVigente(Anio, mes) is not { } monto)
+        if (_cuotas.CalcularCuota(f.Alumno.Id, Anio, mes) is not { } cuota)
         {
             VistasComun.Error(this, $"No hay un precio de cuota cargado para {Formato.MesAnio(Anio, mes)}. Cargalo en Configuración.");
             return;
         }
 
-        using var dlg = new RegistrarPagoForm(f.Alumno, Anio, mes, monto);
+        using var dlg = new RegistrarPagoForm(f.Alumno, Anio, mes, cuota);
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
         Pago pago;
