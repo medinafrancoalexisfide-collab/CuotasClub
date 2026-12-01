@@ -4,7 +4,7 @@
 ; Los datos (cuotasclub.db) viven en %LOCALAPPDATA%\CuotasClub, así que reinstalar o actualizar no los toca.
 
 #define MyAppName "CuotasClub"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppExe "CuotasClub.exe"
 #ifndef Publicado
   #define Publicado "..\publicado"
